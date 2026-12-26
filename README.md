@@ -11,7 +11,7 @@ It speaks both the **OpenAI** (`/v1/chat/completions`) and **Anthropic** (`/v1/m
 Requires Python 3.10+ and an [OpenRouter API key](https://openrouter.ai/keys). Free models don't cost anything, but OpenRouter still needs a key.
 
 ```bash
-git clone https://github.com/<you>/free-model-router.git
+git clone https://github.com/luppole/Autopilot.git free-model-router
 cd free-model-router
 pip install -e .
 
