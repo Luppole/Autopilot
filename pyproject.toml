@@ -68,4 +68,8 @@ disallow_untyped_defs = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "tests"]
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # Raised by FastAPI's own imports on Python 3.10.
+    "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning",
+]
