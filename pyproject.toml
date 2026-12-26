@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,11 +7,12 @@ name = "free-model-router"
 version = "0.1.0"
 description = "A local OpenAI- and Anthropic-compatible router that spreads requests across OpenRouter's free models."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
+keywords = ["anthropic", "llm", "openai", "openrouter", "proxy", "router"]
 classifiers = [
     "Framework :: FastAPI",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
 ]
 dependencies = [
@@ -22,12 +23,16 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "httpx",
+    "httpx2",
     "mypy",
     "pytest",
     "ruff",
     "types-requests",
 ]
+
+[project.urls]
+Repository = "https://github.com/luppole/Autopilot"
+Issues = "https://github.com/luppole/Autopilot/issues"
 
 [project.scripts]
 free-router = "free_router.cli:main"

@@ -4,7 +4,7 @@ A small local server that sends every request to one of [OpenRouter](https://ope
 
 It speaks both the **OpenAI** (`/v1/chat/completions`) and **Anthropic** (`/v1/messages`) APIs, so you can point existing SDKs, tools, or Claude Code at it. A dashboard shows which free models exist right now, what changed since the last sync, and lets you try a prompt.
 
-![Dashboard](docs/dashboard.png)
+![Dashboard](https://raw.githubusercontent.com/luppole/Autopilot/main/docs/dashboard.png)
 
 ## Quick start
 
@@ -172,4 +172,4 @@ CI runs all of these on Python 3.10 to 3.13 for every push and pull request.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/luppole/Autopilot/blob/main/LICENSE)
