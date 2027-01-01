@@ -28,10 +28,19 @@ free-router serve     # http://127.0.0.1:8000
 | `free-router sync` | Fetches OpenRouter's model list and saves the free ones to `data/free-models.json`. Each sync is logged in `data/free-model-history.json` (last 90 kept). |
 | `free-router serve [--host] [--port] [--reload]` | Runs the router and dashboard, and keeps the model list fresh (see `FREE_ROUTER_SYNC_INTERVAL`). |
 | `free-router query "prompt" [--no-sync]` | Syncs, then prints one answer from whichever free model responds first. |
+| `free-router compare "prompt" [--count 3] [--model ID ...]` | Asks several models the same question at once and prints each answer with its time, the fastest first. |
 | `free-router models [words] [--tools] [--images] [--context TOKENS]` | Lists the saved free models, the largest context first. The options leave only models that can do what you need. |
 | `free-router chat [--model ID] [--system TEXT]` | A conversation in the terminal. `/model` picks who answers, `/new` starts over, and Ctrl+C stops an answer. |
 
 `python -m free_router <command>` is equivalent. Add `-v` to log every model attempt.
+
+## Comparing models
+
+Free models differ a lot in quality and speed. On the dashboard, **Ask 3 at once** sends your question to three of them and shows the answers side by side as they arrive. To choose them yourself, pick two to six lines on the switchboard. If you let the router choose and a model is busy, the next one takes its place.
+
+![Three models answering the same question](https://raw.githubusercontent.com/luppole/Autopilot/main/docs/compare.png)
+
+(The models and answers in the picture are invented examples.)
 
 ## Connecting clients
 
@@ -103,6 +112,7 @@ Errors use the shape each client already understands:
 | `GET` | `/health`, `/api/status` | Health check and summary. |
 | `GET` | `/api/models`, `/api/history` | Full model details and the sync log. |
 | `GET` | `/api/model-health` | Per-model success/failure counts, latency, reliability score and remaining cooldown (in memory, since startup). |
+| `POST` | `/api/compare` | `{"prompt": "...", "count": 3}`, or `"models": [ids]` to name them. Sends one JSON object per line, as soon as each model is done. |
 | `POST` | `/api/sync` | Runs a sync. |
 
 ## Configuration
@@ -146,6 +156,7 @@ src/free_router/
   capabilities.py    which models can serve a request; output-limit fitting
   health.py          per-model cooldowns and reliability ordering
   query.py           ask one prompt from Python
+  compare.py         ask several models at once
   chat.py            a conversation in the terminal
   listing.py         show and filter the saved models
   cli.py             the `free-router` command
@@ -157,6 +168,7 @@ src/free_router/
     headers.py       X-Router-* response headers
     openai.py        /v1/chat/completions, /v1/models
     anthropic.py     /v1/messages
+    compare.py       /api/compare
     dashboard.py     dashboard page and /api/* endpoints
   web/               dashboard (plain HTML, CSS, JS)
 tests/
