@@ -300,7 +300,8 @@ main, .masthead {
 
 .console__actions {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 12px;
 }
@@ -311,7 +312,13 @@ main, .masthead {
   color: var(--ink);
 }
 
+.console .button--outline {
+  background: transparent;
+  color: var(--enamel);
+}
+
 .route-mode {
+  flex: 1 1 100%;
   font-size: 0.875rem;
   color: color-mix(in srgb, var(--enamel) 70%, transparent);
   overflow-wrap: anywhere;
@@ -337,7 +344,53 @@ main, .masthead {
   line-height: 1.6;
 }
 
-.reply--error .reply__text { color: #ffb4a6; }
+.reply--error .reply__text { color: color-mix(in srgb, var(--busy) 60%, var(--enamel)); }
+
+/* ---------- Side by side ---------- */
+
+.comparison { margin-top: 24px; }
+
+.comparison .panel__head { margin-bottom: 4px; }
+
+.comparison .panel__head p { margin: 0; color: var(--ink-soft); }
+
+.comparison__prompt {
+  margin: 0 0 20px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.replies {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 16px 32px;
+}
+
+.card {
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 3px solid var(--cord);
+}
+
+.card h3 { margin: 0; color: var(--ink); font-size: 1rem; font-weight: 700; }
+
+.card__facts { margin: 2px 0 10px; color: var(--ink-soft); font-size: 0.875rem; }
+
+.card__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 480px;
+  overflow: auto;
+}
+
+.card--waiting { border-color: var(--rule); color: var(--ink-soft); min-height: 120px; }
+
+.card--failed { border-color: var(--busy); }
+
+.card--failed .card__text { color: var(--ink-soft); font-size: 0.9rem; }
 
 /* ---------- Ledger ---------- */
 

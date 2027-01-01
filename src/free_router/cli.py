@@ -49,6 +49,21 @@ def run_query(prompt: str, sync_first: bool) -> None:
     print(answer.text)
 
 
+def run_compare(prompt: str, models: list[str] | None, count: int) -> None:
+    from free_router.compare import compare
+
+    for reply in compare(prompt, models, count):
+        name = reply.model or "No model"
+
+        if reply.error is not None:
+            print(f"== {name}, no answer: {reply.error}\n", flush=True)
+            continue
+
+        tokens = f", {reply.tokens} tokens" if reply.tokens else ""
+        print(f"== {name}, {reply.seconds:.1f} seconds{tokens}")
+        print(f"{reply.text or '(Empty reply)'}\n", flush=True)
+
+
 def run_models(words: str, tools: bool, images: bool, context: int) -> None:
     from free_router.errors import NoModelsError
     from free_router.listing import find_models, format_models
@@ -97,6 +112,20 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-sync", action="store_true", help="skip refreshing the model list first"
     )
 
+    compare = commands.add_parser(
+        "compare", help="ask several models the same question at once"
+    )
+    compare.add_argument("prompt")
+    compare.add_argument(
+        "--count", type=int, default=3, help="how many models (default 3, up to 6)"
+    )
+    compare.add_argument(
+        "--model",
+        action="append",
+        metavar="ID",
+        help="ask this model; repeat it to name each one",
+    )
+
     models = commands.add_parser("models", help="list the saved free models")
     models.add_argument(
         "words", nargs="*", help="only models with these words in the name"
@@ -134,6 +163,8 @@ def main(argv: Sequence[str] | None = None) -> None:
             run_sync()
         elif args.command == "query":
             run_query(args.prompt, sync_first=not args.no_sync)
+        elif args.command == "compare":
+            run_compare(args.prompt, args.model, args.count)
         elif args.command == "models":
             run_models(" ".join(args.words), args.tools, args.images, args.context)
         elif args.command == "chat":

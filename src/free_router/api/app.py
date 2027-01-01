@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from free_router import __version__
-from free_router.api import anthropic, dashboard, openai
+from free_router.api import anthropic, compare, dashboard, openai
 from free_router.api.errors import error_response, register_error_handlers
 from free_router.autosync import AutoSync
 from free_router.config import APP_TITLE, WEB_DIR, settings
@@ -68,6 +68,7 @@ def create_app() -> FastAPI:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
 
     app.include_router(dashboard.router)
+    app.include_router(compare.router)
     app.include_router(openai.router)
     app.include_router(anthropic.router)
 
