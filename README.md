@@ -28,6 +28,7 @@ free-router serve     # http://127.0.0.1:8000
 | `free-router sync` | Fetches OpenRouter's model list and saves the free ones to `data/free-models.json`. Each sync is logged in `data/free-model-history.json` (last 90 kept). |
 | `free-router serve [--host] [--port] [--reload]` | Runs the router and dashboard, and keeps the model list fresh (see `FREE_ROUTER_SYNC_INTERVAL`). |
 | `free-router query "prompt" [--no-sync]` | Syncs, then prints one answer from whichever free model responds first. |
+| `free-router models [words] [--tools] [--images] [--context TOKENS]` | Lists the saved free models, the largest context first. The options leave only models that can do what you need. |
 
 `python -m free_router <command>` is equivalent. Add `-v` to log every model attempt.
 
@@ -144,6 +145,7 @@ src/free_router/
   capabilities.py    which models can serve a request; output-limit fitting
   health.py          per-model cooldowns and reliability ordering
   query.py           ask one prompt from Python
+  listing.py         show and filter the saved models
   cli.py             the `free-router` command
   adapters/
     anthropic.py     Anthropic <-> OpenAI request/response/stream translation

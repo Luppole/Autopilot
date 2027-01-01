@@ -49,6 +49,18 @@ def run_query(prompt: str, sync_first: bool) -> None:
     print(answer.text)
 
 
+def run_models(words: str, tools: bool, images: bool, context: int) -> None:
+    from free_router.errors import NoModelsError
+    from free_router.listing import find_models, format_models
+    from free_router.storage import load_free_models
+
+    if not load_free_models():
+        raise NoModelsError("No free models found. Run `free-router sync` first.")
+
+    models = find_models(words, tools=tools, images=images, context=context)
+    print(format_models(models) if models else "No free model matches.")
+
+
 def run_serve(host: str, port: int, reload: bool) -> None:
     import uvicorn
 
@@ -79,6 +91,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-sync", action="store_true", help="skip refreshing the model list first"
     )
 
+    models = commands.add_parser("models", help="list the saved free models")
+    models.add_argument(
+        "words", nargs="*", help="only models with these words in the name"
+    )
+    models.add_argument("--tools", action="store_true", help="only with tool support")
+    models.add_argument("--images", action="store_true", help="only if images work")
+    models.add_argument(
+        "--context", type=int, default=0, metavar="TOKENS", help="smallest context"
+    )
+
     serve = commands.add_parser("serve", help="run the router and dashboard")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -102,6 +124,8 @@ def main(argv: Sequence[str] | None = None) -> None:
             run_sync()
         elif args.command == "query":
             run_query(args.prompt, sync_first=not args.no_sync)
+        elif args.command == "models":
+            run_models(" ".join(args.words), args.tools, args.images, args.context)
         elif args.command == "serve":
             run_serve(args.host, args.port, args.reload)
     except RouterError as error:
