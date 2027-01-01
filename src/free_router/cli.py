@@ -61,6 +61,12 @@ def run_models(words: str, tools: bool, images: bool, context: int) -> None:
     print(format_models(models) if models else "No free model matches.")
 
 
+def run_chat(model: str, system: str | None) -> None:
+    from free_router import chat
+
+    chat.run_chat(chat.Chat(model, system))
+
+
 def run_serve(host: str, port: int, reload: bool) -> None:
     import uvicorn
 
@@ -101,6 +107,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--context", type=int, default=0, metavar="TOKENS", help="smallest context"
     )
 
+    chat = commands.add_parser("chat", help="talk to free models in the terminal")
+    chat.add_argument("--model", default="auto", help="always ask this model")
+    chat.add_argument("--system", help="instructions for the model")
+
     serve = commands.add_parser("serve", help="run the router and dashboard")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -126,6 +136,8 @@ def main(argv: Sequence[str] | None = None) -> None:
             run_query(args.prompt, sync_first=not args.no_sync)
         elif args.command == "models":
             run_models(" ".join(args.words), args.tools, args.images, args.context)
+        elif args.command == "chat":
+            run_chat(args.model, args.system)
         elif args.command == "serve":
             run_serve(args.host, args.port, args.reload)
     except RouterError as error:
