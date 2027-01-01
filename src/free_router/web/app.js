@@ -1,9 +1,11 @@
 const state = {
   models: [],
   history: [],
-  pinned: null,
+  pinned: [],
   busy: false,
 };
+
+const MAX_COMPARED = 6;
 
 const $ = (id) => document.getElementById(id);
 
@@ -16,6 +18,11 @@ function splitName(model) {
   const name = (model.name || model.id).replace(/\s*\(free\)\s*$/i, "");
   const [provider, ...rest] = name.split(": ");
   return rest.length ? { provider, title: rest.join(": ") } : { provider: model.id.split("/")[0], title: name };
+}
+
+function titleOf(id) {
+  const model = state.models.find((m) => m.id === id);
+  return model ? splitName(model).title : id;
 }
 
 function formatContext(tokens) {
@@ -66,7 +73,7 @@ async function load() {
   const [models, history] = await Promise.all([getJSON("/api/models"), getJSON("/api/history")]);
   state.models = models.body;
   state.history = history.body;
-  if (state.pinned && !state.models.some((model) => model.id === state.pinned)) state.pinned = null;
+  state.pinned = state.pinned.filter((id) => state.models.some((model) => model.id === id));
   render();
 }
 
@@ -104,7 +111,7 @@ function renderJacks() {
   list.replaceChildren(
     ...state.models.map((model) => {
       const { provider, title } = splitName(model);
-      const pinned = state.pinned === model.id;
+      const pinned = state.pinned.includes(model.id);
       const button = el(
         "button",
         {
@@ -130,9 +137,13 @@ function renderJacks() {
 }
 
 function renderRouteMode() {
-  const model = state.models.find((m) => m.id === state.pinned);
-  $("route-mode").textContent = model ? `Pinned: ${splitName(model).title}` : "Auto: any free line";
-  $("board-hint").textContent = model ? "Pick the pinned line again to go back to auto." : "Pick a line to pin it, or leave it on auto.";
+  const count = state.pinned.length;
+  $("route-mode").textContent = count > 1 ? `Comparing ${count} lines` : count ? `Pinned: ${titleOf(state.pinned[0])}` : "Auto: any free line";
+  $("board-hint").textContent = count
+    ? "Pick a line again to let it go, or pick more to compare."
+    : "Pick a line to pin it, or several to compare them.";
+  $("send-button").textContent = count > 1 ? `Compare ${count}` : "Send";
+  $("compare-button").hidden = count > 0 || state.models.length < 3;
 }
 
 function renderHistory() {
@@ -206,7 +217,13 @@ function renderModels() {
 // ---------- Interaction ----------
 
 function togglePin(id) {
-  state.pinned = state.pinned === id ? null : id;
+  if (state.busy) return;
+  if (state.pinned.includes(id)) state.pinned = state.pinned.filter((other) => other !== id);
+  else if (state.pinned.length < MAX_COMPARED) state.pinned.push(id);
+  else {
+    $("board-hint").textContent = `Up to ${MAX_COMPARED} lines can be compared.`;
+    return;
+  }
   renderJacks();
   renderRouteMode();
 }
@@ -268,10 +285,9 @@ async function send(event) {
 
   const prompt = $("prompt").value.trim();
   if (!prompt) return;
+  if (state.pinned.length > 1) return compare({ prompt, models: state.pinned });
 
-  state.busy = true;
-  $("send-button").disabled = true;
-  $("send-button").textContent = "Routing…";
+  setBusy("Routing…");
   clearSignals();
   const stopScan = startScan();
 
@@ -280,7 +296,7 @@ async function send(event) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: state.pinned || "auto",
+        model: state.pinned[0] || "auto",
         messages: [{ role: "user", content: prompt }],
       }),
     });
@@ -299,9 +315,79 @@ async function send(event) {
       showReply(["The request didn't go through."], error.message, true);
     }
   } finally {
-    state.busy = false;
-    $("send-button").disabled = false;
-    $("send-button").textContent = "Send";
+    setBusy(null);
+  }
+}
+
+function setBusy(label) {
+  state.busy = Boolean(label);
+  $("send-button").disabled = state.busy;
+  $("compare-button").disabled = state.busy;
+  if (label) $("send-button").textContent = label;
+  else renderRouteMode();
+}
+
+// ---------- Side by side ----------
+
+async function* readLines(response) {
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const lines = (rest + value).split("\n");
+    rest = lines.pop();
+    for (const line of lines) yield JSON.parse(line);
+  }
+}
+
+function replyCard(reply) {
+  const failed = reply.error != null;
+  const name = reply.model ? titleOf(reply.model) : "No model left";
+  const facts = failed ? "No answer" : [`${reply.seconds.toFixed(1)} s`, reply.tokens && `${reply.tokens} tokens`].filter(Boolean).join(", ");
+  return el(
+    "li",
+    { class: failed ? "card card--failed" : "card" },
+    el("h3", { title: reply.model || "" }, name),
+    el("p", { class: "card__facts" }, facts),
+    el("div", { class: "card__text" }, failed ? reply.error : reply.text || "(Empty reply)"),
+  );
+}
+
+async function compare(request) {
+  const expected = request.models?.length || request.count;
+  const waiting = Array.from({ length: expected }, () => el("li", { class: "card card--waiting" }, "Waiting for an answer…"));
+  let arrived = 0;
+  let answered = 0;
+
+  setBusy("Comparing…");
+  clearSignals();
+  $("comparison").hidden = false;
+  $("comparison-prompt").textContent = request.prompt;
+  $("comparison-status").textContent = `0 of ${expected} answered`;
+  $("replies").replaceChildren(...waiting);
+  $("comparison").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+
+  try {
+    const response = await fetch("/api/compare", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+    });
+    if (!response.ok) throw new Error((await response.json().catch(() => null))?.error?.message || `HTTP ${response.status}`);
+
+    for await (const reply of readLines(response)) {
+      waiting[arrived]?.replaceWith(replyCard(reply));
+      arrived += 1;
+      if (reply.error == null) answered += 1;
+      if (reply.model) jack(reply.model)?.classList.add(reply.error == null ? "jack--live" : "jack--busy");
+      $("comparison-status").textContent = `${answered} of ${expected} answered`;
+    }
+  } catch (error) {
+    $("comparison-status").textContent = `The comparison stopped: ${error.message}`;
+  } finally {
+    waiting.slice(arrived).forEach((card) => card.remove());
+    setBusy(null);
   }
 }
 
@@ -334,6 +420,11 @@ document.querySelectorAll(".origin").forEach((node) => (node.textContent = locat
 $("console").addEventListener("submit", send);
 $("prompt").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) $("console").requestSubmit();
+});
+$("compare-button").addEventListener("click", () => {
+  if (state.busy || !$("console").reportValidity()) return;
+  const prompt = $("prompt").value.trim();
+  if (prompt) compare({ prompt, count: 3 });
 });
 $("sync-button").addEventListener("click", sync);
 $("filter").addEventListener("input", renderModels);

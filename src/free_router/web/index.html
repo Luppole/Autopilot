@@ -28,7 +28,7 @@
       <div class="board">
         <div class="board__head">
           <h2>Switchboard</h2>
-          <p id="board-hint">Pick a line to pin it, or leave it on auto.</p>
+          <p id="board-hint">Pick a line to pin it, or several to compare them.</p>
         </div>
         <ol id="jacks" class="jacks"></ol>
         <ul class="legend" aria-label="Line states">
@@ -43,6 +43,7 @@
         <textarea id="prompt" rows="5" placeholder="Explain what an API is in simple terms." required></textarea>
         <div class="console__actions">
           <span id="route-mode" class="route-mode">Auto: any free line</span>
+          <button id="compare-button" class="button button--outline" type="button">Ask 3 at once</button>
           <button id="send-button" class="button" type="submit">Send</button>
         </div>
         <div id="reply" class="reply" hidden>
@@ -50,6 +51,15 @@
           <div id="reply-text" class="reply__text"></div>
         </div>
       </form>
+    </section>
+
+    <section id="comparison" class="panel comparison" aria-labelledby="comparison-title" hidden>
+      <div class="panel__head">
+        <h2 id="comparison-title">Side by side</h2>
+        <p id="comparison-status" aria-live="polite"></p>
+      </div>
+      <p id="comparison-prompt" class="comparison__prompt"></p>
+      <ol id="replies" class="replies"></ol>
     </section>
 
     <section class="ledger">
