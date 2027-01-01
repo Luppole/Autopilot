@@ -110,7 +110,7 @@ def candidate_models(payload: Payload, prompt_tokens: int) -> list[Record]:
     requested = payload.get("model")
 
     if requested and requested != "auto":
-        if requested not in free_models:
+        if not isinstance(requested, str) or requested not in free_models:
             raise InvalidRequestError(
                 f'{requested!r} is not a known free model. Use "auto" '
                 "or an id from GET /v1/models."

@@ -155,3 +155,9 @@ def test_models_and_dashboard(client: TestClient) -> None:
     assert client.get("/api/status").json()["free_models"] == 3
     assert "Free Model Router" in client.get("/").text
     assert client.get("/static/app.js").status_code == 200
+
+
+def test_a_model_that_is_not_text_is_a_bad_request(client: TestClient) -> None:
+    body = {"model": ["a", "b"], "messages": [{"role": "user", "content": "Hi"}]}
+
+    assert client.post("/v1/chat/completions", json=body).status_code == 400
